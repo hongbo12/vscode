@@ -1,0 +1,52 @@
+diff --git a/build/next/index.ts b/build/next/index.ts
+index 22b6a733aac..a1429a9eea7 100644
+--- a/build/next/index.ts
++++ b/build/next/index.ts
+@@ -25,7 +25,7 @@ import { agentHostCryptoOutDir, bundleAgentHostCrypto } from './agentHostCrypto.
+ import { copyFile, mapWithConcurrency, MAX_CONCURRENT_FILE_OPERATIONS, transpileFile } from './transpile.ts';
+ import { copyResources } from './resources.ts';
+ import { optimizeSvgFiles } from './svg.ts';
+-import { assertOneByteStartupBundle, bundleAssetLoaders, desktopWorkbenchEntryPoint, getBundleOptions } from './bundle.ts';
++import { assertOneByteStartupBundle, bundleAssetLoaders, desktopWorkbenchEntryPoint, getBootstrapBundleOptions, getBundleOptions } from './bundle.ts';
+ import { compileStandaloneFiles } from './standalone.ts';
+ import { copyMobileLibraries, mobileDirectory, mobileEntryPoint, mobilePlugin, mobileQuality, packageMobileExtensions, prepareMobile, writeMobileManifest } from './mobile.ts';
+ 
+@@ -55,6 +55,7 @@ const options = {
+ 	watch: process.argv.includes('--watch'),
+ 	minify: process.argv.includes('--minify'),
+ 	nls: process.argv.includes('--nls'),
++	nlsReference: getArgValue('--nls-reference'),
+ 	manglePrivates: process.argv.includes('--mangle-privates'),
+ 	excludeTests: process.argv.includes('--exclude-tests'),
+ 	force: process.argv.includes('--force'),
+@@ -513,7 +514,7 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
+ 
+ 	// Create shared NLS collector (only used if doNls is true)
+ 	const nlsCollector = createNLSCollector();
+-	const preserveEnglish = false; // Production mode: replace messages with null
++	const preserveEnglish = !!options.nlsReference;
+ 
+ 	// Get entry points based on target
+ 	const allEntryPoints = getEntryPointsForTarget(target);
+@@ -592,7 +593,7 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
+ 		}
+ 
+ 		const result = await esbuild.build({
+-			...getBundleOptions(doMinify, 'node'),
++			...getBootstrapBundleOptions(doMinify, target, entry),
+ 			entryPoints: [entryPath],
+ 			outfile: outPath,
+ 			plugins: bootstrapPlugins,
+@@ -608,7 +609,11 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
+ 		const nlsResult = await finalizeNLS(
+ 			nlsCollector,
+ 			path.join(REPO_ROOT, outDir),
+-			mobile ? undefined : [path.join(REPO_ROOT, 'out-build')]
++			mobile ? undefined : [path.join(REPO_ROOT, 'out-build')],
++			options.nlsReference ? {
++				keys: JSON.parse(await fs.promises.readFile(path.join(options.nlsReference, 'nls.keys.json'), 'utf8')),
++				messages: JSON.parse(await fs.promises.readFile(path.join(options.nlsReference, 'nls.messages.json'), 'utf8')),
++			} : undefined
+ 		);
+ 		indexMap = nlsResult.indexMap;
+ 	}

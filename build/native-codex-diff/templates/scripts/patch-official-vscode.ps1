@@ -7,8 +7,8 @@
 Applies the Codex native inline diff runtime bundles to the matching official VS Code build.
 
 .DESCRIPTION
-This script is intentionally locked to the official VS Code 1.141.0 build whose commit is
-2a59476c9bfcb90b3ddc372c36762471b7dfad1c. It preserves the official product identity and
+This script is intentionally locked to the official VS Code 1.148.0 build whose commit is
+661626d0e72f97806550790a98fb87116c9db825. It preserves the official product identity and
 user-data directories. Apply creates a complete backup before replacing six runtime
 bundles and updates only the four matching checksum values in product.json.
 
@@ -42,11 +42,12 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$SupportedVersion = '1.141.0'
-$SupportedOfficialCommit = '2a59476c9bfcb90b3ddc372c36762471b7dfad1c'
+$SupportedVersion = '1.148.0'
+$SupportedOfficialCommit = '661626d0e72f97806550790a98fb87116c9db825'
 $ExpectedPatchCommit = '14c79d4bed33adba68885de4a1785143a824d311'
 $BundleRelativePaths = @(
 	'main.js',
+	'mainImpl.js',
 	'vs/workbench/workbench.desktop.main.js',
 	'vs/workbench/workbench.desktop.main.css',
 	'vs/workbench/api/node/extensionHostProcess.js',
@@ -55,6 +56,7 @@ $BundleRelativePaths = @(
 )
 $ExpectedPatchBundleHashes = @{
 	'main.js' = '__MAIN_BUNDLE_HASH__'
+	'mainImpl.js' = '__MAIN_IMPL_BUNDLE_HASH__'
 	'vs/workbench/workbench.desktop.main.js' = 'N+r2mJlf7IUR3WtjmTquJGqz62FVf8DLgk+9Nx9tvrg'
 	'vs/workbench/workbench.desktop.main.css' = 'E8EPBzg71CfVy6b9dDS5GrUwZlEbksdDe5WOIhRSnqo'
 	'vs/workbench/api/node/extensionHostProcess.js' = 'BmT31kS/ltMJC4wKLVuuUiG0rzwe+k5bwv4y464ZcDc'
@@ -63,6 +65,7 @@ $ExpectedPatchBundleHashes = @{
 }
 $RequiredBundleMarkers = @{
 	'main.js' = 'original-fs'
+	'mainImpl.js' = 'original-fs'
 	'vs/workbench/workbench.desktop.main.js' = 'Codex native edit review failed'
 	'vs/workbench/workbench.desktop.main.css' = 'margin:12px 12px 0 0'
 	'vs/workbench/api/node/extensionHostProcess.js' = 'Codex native edit review failed'

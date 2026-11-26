@@ -1,0 +1,47 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingEditorActions.ts b/src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingEditorActions.ts
+index db30fb2a7d1..95715a29da3 100644
+--- a/src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingEditorActions.ts
++++ b/src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingEditorActions.ts
+@@ -41,6 +41,7 @@ import { DisposableStore } from '../../../../../base/common/lifecycle.js';
+ import { URI } from '../../../../../base/common/uri.js';
+ import { Event } from '../../../../../base/common/event.js';
+ import { ChatConfiguration } from '../../common/constants.js';
++import { revealChatEditingChange } from './chatEditingChangeNavigation.js';
+ 
+ 
+ abstract class ChatEditingEditorAction extends Action2 {
+@@ -147,7 +148,7 @@ async function openNextOrPreviousChange(accessor: ServicesAccessor, session: ICh
+ 	let newEntry: IModifiedFileEntry | undefined;
+ 	for (let offset = 1; offset <= candidates.length; offset++) {
+ 		const candidate = candidates[(index + (next ? offset : -offset) + candidates.length) % candidates.length];
+-		if (!isEqual(candidate.modifiedURI, entry.modifiedURI) && entries.includes(candidate) && candidate.state.get() === ModifiedFileEntryState.Modified) {
++		if (!isEqual(candidate.modifiedURI, entry.modifiedURI) && entries.includes(candidate) && candidate.state.get() === ModifiedFileEntryState.Modified && candidate.changesCount.get() > 0) {
+ 			newEntry = candidate;
+ 			break;
+ 		}
+@@ -156,24 +157,7 @@ async function openNextOrPreviousChange(accessor: ServicesAccessor, session: ICh
+ 		return false;
+ 	}
+ 
+-	const pane = await editorService.openEditor({
+-		resource: newEntry.modifiedURI,
+-		options: {
+-			revealIfOpened: false,
+-			revealIfVisible: false,
+-		}
+-	}, ACTIVE_GROUP);
+-
+-	if (!pane) {
+-		return false;
+-	}
+-
+-	if (session.entries.get().includes(newEntry)) {
+-		// make sure newEntry is still valid!
+-		newEntry.getEditorIntegration(pane).reveal(next);
+-	}
+-
+-	return true;
++	return revealChatEditingChange({ session, entry: newEntry, visible: false }, editorService, ACTIVE_GROUP, next);
+ }
+ 
+ abstract class KeepOrUndoAction extends ChatEditingEditorAction {

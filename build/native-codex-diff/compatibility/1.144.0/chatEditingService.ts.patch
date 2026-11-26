@@ -1,0 +1,32 @@
+diff --git a/src/vs/workbench/contrib/chat/common/editing/chatEditingService.ts b/src/vs/workbench/contrib/chat/common/editing/chatEditingService.ts
+index bd3ee4e3abf..355f28fd27c 100644
+--- a/src/vs/workbench/contrib/chat/common/editing/chatEditingService.ts
++++ b/src/vs/workbench/contrib/chat/common/editing/chatEditingService.ts
+@@ -9,6 +9,7 @@ import { CancellationError } from '../../../../../base/common/errors.js';
+ import { Event } from '../../../../../base/common/event.js';
+ import { IDisposable } from '../../../../../base/common/lifecycle.js';
+ import { autorunSelfDisposable, IObservable, IReader } from '../../../../../base/common/observable.js';
++import { isEqual } from '../../../../../base/common/resources.js';
+ import { hasKey } from '../../../../../base/common/types.js';
+ import { URI } from '../../../../../base/common/uri.js';
+ import { IDocumentDiff } from '../../../../../editor/common/diff/documentDiffProvider.js';
+@@ -133,7 +134,9 @@ export interface IChatEditReviewSession extends IDisposable {
+ /** Finds the pending review for a file, without letting a settled entry in another session hide it. */
+ export function findChatEditingSessionEntry(sessions: readonly IChatEditReviewSession[], uri: URI, reader?: IReader): { session: IChatEditReviewSession; entry: IModifiedFileEntry } | undefined {
+ 	for (const session of sessions) {
+-		const entry = reader ? session.readEntry(uri, reader) : session.getEntry(uri);
++		const entry = (reader ? session.readEntry(uri, reader) : session.getEntry(uri))
++			?? session.entries.read(reader).find(entry => entry.isDeletion &&
++				(isEqual(entry.modifiedModelURI, uri) || isEqual(entry.originalURI, uri)));
+ 		if (entry?.state.read(reader) === ModifiedFileEntryState.Modified) {
+ 			return { session, entry };
+ 		}
+@@ -439,6 +442,8 @@ export interface IModifiedFileEntry {
+ 	readonly originalURI: URI;
+ 	readonly modifiedURI: URI;
+ 	readonly isDeletion?: boolean;
++	/** Virtual modified model used to review a deleted file without recreating it on disk. */
++	readonly modifiedModelURI?: URI;
+ 
+ 	readonly lastModifyingRequestId: string;
+ 

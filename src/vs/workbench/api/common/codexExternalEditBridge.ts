@@ -55,13 +55,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isAppServer(value: unknown): value is ICodexAppServer {
+	return isRecord(value) && typeof value.handleIncomingMessage === 'function'
+		&& typeof value.sendResponse === 'function' && typeof value.sendProviderRequest === 'function';
+}
+
 function getAppServer(provider: object): ICodexAppServer {
-	const loader = isRecord(provider) ? provider.conversationLoader : undefined;
-	const server = isRecord(loader) ? loader.codexAppServer : undefined;
-	if (!isRecord(server) || typeof server.handleIncomingMessage !== 'function' || typeof server.sendResponse !== 'function' || typeof server.sendProviderRequest !== 'function') {
-		throw new Error('Codex native edit review requires a compatible chat session provider.');
+	if (isRecord(provider)) {
+		const server = provider.codexAppServer;
+		if (isAppServer(server)) {
+			return server;
+		}
+		// Older providers expose the same connection through the conversation loader.
+		const loader = provider.conversationLoader;
+		const legacyServer = isRecord(loader) ? loader.codexAppServer : undefined;
+		if (isAppServer(legacyServer)) {
+			return legacyServer;
+		}
 	}
-	return server as unknown as ICodexAppServer;
+	throw new Error('Codex native edit review requires a compatible chat session provider.');
 }
 
 function getFileChange(message: ICodexMessage): ICodexExternalEdit | undefined {

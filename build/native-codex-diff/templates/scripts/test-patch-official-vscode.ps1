@@ -54,8 +54,8 @@ function Resolve-OfficialAppDir {
 
 			try {
 				$product = Get-Content -LiteralPath $productPath -Raw | ConvertFrom-Json
-				if ($product.version -eq '1.141.0' -and
-					$product.commit -eq '2a59476c9bfcb90b3ddc372c36762471b7dfad1c' -and
+				if ($product.version -eq '1.148.0' -and
+					$product.commit -eq '661626d0e72f97806550790a98fb87116c9db825' -and
 					$product.applicationName -eq 'code') {
 					$matches += [IO.Path]::GetFullPath($appDir)
 				}
@@ -85,6 +85,7 @@ if ([string]::IsNullOrWhiteSpace($OfficialAppDir)) {
 
 $bundleRelativePaths = @(
 	'main.js',
+	'mainImpl.js',
 	'vs/workbench/workbench.desktop.main.js',
 	'vs/workbench/workbench.desktop.main.css',
 	'vs/workbench/api/node/extensionHostProcess.js',
@@ -99,7 +100,7 @@ if (-not $fixtureRoot.StartsWith($temporaryRoot, [StringComparison]::OrdinalIgno
 }
 
 $fixtureInstallDir = Join-Path $fixtureRoot 'official'
-$fixtureAppDir = Join-Path $fixtureInstallDir '2a59476c9b\resources\app'
+$fixtureAppDir = Join-Path $fixtureInstallDir '661626d0e7\resources\app'
 $fixtureOutDir = Join-Path $fixtureAppDir 'out'
 $fixtureBackupRoot = Join-Path $fixtureRoot 'backups'
 $originalHashes = @{}

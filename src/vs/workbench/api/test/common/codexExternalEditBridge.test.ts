@@ -117,12 +117,12 @@ suite('CodexExternalEditBridge', () => {
 		assert.throws(() => resolveCodexEditResource('file.txt', undefined), /working directory/);
 	});
 
-	test('workspace baseline completes before the plugin dispatches any turn tools', async () => {
+	test('a direct connection waits for the workspace baseline and finishes review after the turn', async () => {
 		const gate = new DeferredPromise<void>();
 		const app = new TestAppServer();
 		const finished: string[] = [];
 		const errors: unknown[] = [];
-		store.add(installCodexExternalEditBridge({ conversationLoader: { codexAppServer: app } }, {
+		store.add(installCodexExternalEditBridge({ codexAppServer: app }, {
 			begin: async () => { throw new Error('Per-file capture must not race with workspace capture'); }, end: async () => { },
 			beginTurn: () => gate.p, endTurn: async id => { finished.push(id); }, onError: error => errors.push(error),
 		}));
@@ -141,6 +141,18 @@ suite('CodexExternalEditBridge', () => {
 		assert.deepStrictEqual({ requests: app.requests, responses: app.responses, finished, errors }, {
 			requests: [{ method: 'turn/start', params }], responses: [{ id: 42, result: { decision: 'decline' } }], finished: ['thread'], errors: [],
 		});
+	});
+
+	test('an incomplete direct connection falls back to the compatible legacy connection', async () => {
+		const app = new TestAppServer();
+		const finished: string[] = [];
+		store.add(installCodexExternalEditBridge({ codexAppServer: {}, conversationLoader: { codexAppServer: app } }, {
+			begin: async () => { }, end: async edit => { finished.push(edit.operationId); }, onError: error => { throw error; },
+		}));
+		app.handleIncomingMessage(change('item/started'));
+		app.handleIncomingMessage(change('item/completed'));
+		await flush();
+		assert.deepStrictEqual(finished, ['thread:turn:item']);
 	});
 
 	test('failed workspace capture never dispatches the turn and returns an error to the plugin', async () => {

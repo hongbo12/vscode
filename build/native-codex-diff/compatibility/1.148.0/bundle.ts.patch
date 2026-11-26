@@ -1,0 +1,28 @@
+diff --git a/build/next/bundle.ts b/build/next/bundle.ts
+index 8e9f0ef..1444652 100644
+--- a/build/next/bundle.ts
++++ b/build/next/bundle.ts
+@@ -6,6 +6,7 @@
+ import type * as esbuild from 'esbuild';
+ import * as path from 'path';
+ import { SourceMapConsumer } from 'source-map';
++import type { BuildTarget } from './resources.ts';
+ 
+ export const desktopWorkbenchEntryPoint = 'vs/workbench/workbench.desktop.main';
+ export const bundleAssetLoaders = { '.ttf': 'file', '.svg': 'file', '.png': 'file', '.sh': 'file' } satisfies Record<string, esbuild.Loader>;
+@@ -14,6 +15,15 @@ const fileHeader = `/*!--------------------------------------------------------
+  * Copyright (C) Microsoft Corporation. All rights reserved.
+  *--------------------------------------------------------*/`;
+ 
++export function getBootstrapBundleOptions(minify: boolean, target: BuildTarget, entry: string): esbuild.BuildOptions {
++	return {
++		...getBundleOptions(minify, 'node'),
++		// 主进程两个入口的静态导入都早于文件系统钩子。显式保留异步子路径，避免别名连带替换它。
++		alias: target === 'desktop' && (entry === 'main' || entry === 'mainImpl')
++			? { fs: 'original-fs', 'fs/promises': 'fs/promises' } : undefined,
++	};
++}
++
+ export function getBundleOptions(minify: boolean, platform: 'neutral' | 'node'): esbuild.BuildOptions {
+ 	return {
+ 		bundle: true,

@@ -34,6 +34,7 @@ $packageFullPath = [IO.Path]::GetFullPath($PackageRoot)
 $requiredFiles = @(
 	'runtime-patches.mjs',
 	'payload\bundles\main.js',
+	'payload\bundles\mainImpl.js',
 	'install-native-codex-inline-diff.bat',
 	'README.md',
 	'scripts\patch-official-vscode.ps1',
@@ -86,12 +87,13 @@ if ((Get-FileHash -LiteralPath $sourcePatch -Algorithm SHA256).Hash -ne $product
 if ((Get-FileHash -LiteralPath (Join-Path $packageFullPath 'runtime-patches.mjs') -Algorithm SHA256).Hash -ne $product.nativeReviewPatch.runtimePatchScriptSha256) {
 	throw 'The runtime transformation does not match the payload provenance.'
 }
-if ($product.version -ne '1.141.0' -or $product.commit -ne '14c79d4bed33adba68885de4a1785143a824d311') {
+if ($product.version -ne '1.148.0' -or $product.commit -ne '14c79d4bed33adba68885de4a1785143a824d311') {
 	throw 'The payload metadata does not match the tested patch build.'
 }
 
 $expectedHashes = @{
 	'main.js' = '__MAIN_BUNDLE_HASH__'
+	'mainImpl.js' = '__MAIN_IMPL_BUNDLE_HASH__'
 	'vs\workbench\workbench.desktop.main.js' = 'N+r2mJlf7IUR3WtjmTquJGqz62FVf8DLgk+9Nx9tvrg'
 	'vs\workbench\workbench.desktop.main.css' = 'E8EPBzg71CfVy6b9dDS5GrUwZlEbksdDe5WOIhRSnqo'
 	'vs\workbench\api\node\extensionHostProcess.js' = 'BmT31kS/ltMJC4wKLVuuUiG0rzwe+k5bwv4y464ZcDc'

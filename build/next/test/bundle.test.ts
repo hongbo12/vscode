@@ -11,6 +11,7 @@ import { getBootstrapBundleOptions } from '../bundle.ts';
 suite('bootstrap bundle file system', () => {
 	for (const { target, entry, expected } of [
 		{ target: 'desktop', entry: 'main', expected: ['original-fs', 'node:fs'] },
+		{ target: 'desktop', entry: 'mainImpl', expected: ['original-fs', 'node:fs'] },
 		{ target: 'desktop', entry: 'cli', expected: ['fs', 'node:fs'] },
 		{ target: 'desktop', entry: 'bootstrap-fork', expected: ['fs', 'node:fs'] },
 		{ target: 'server', entry: 'server-main', expected: ['fs', 'node:fs'] },
@@ -20,12 +21,12 @@ suite('bootstrap bundle file system', () => {
 			const result = await esbuild.build({
 				...getBootstrapBundleOptions(false, target, entry),
 				stdin: {
-					contents: `import { readFileSync } from 'fs'; import { readFileSync as readArchive } from 'node:fs'; export { readFileSync, readArchive };`,
+					contents: `import { readFileSync } from 'fs'; import { readFileSync as readArchive } from 'node:fs'; import { readFile } from 'fs/promises'; export { readFileSync, readArchive, readFile };`,
 				},
 				outfile: 'bootstrap-test.js',
 				metafile: true,
 			});
-			assert.deepStrictEqual(result.metafile.outputs['bootstrap-test.js'].imports.map(value => value.path), expected);
+			assert.deepStrictEqual(result.metafile.outputs['bootstrap-test.js'].imports.map(value => value.path), [...expected, 'fs/promises']);
 		});
 	}
 });

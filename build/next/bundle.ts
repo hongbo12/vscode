@@ -13,9 +13,9 @@ const fileHeader = `/*!--------------------------------------------------------
 export function getBootstrapBundleOptions(minify: boolean, target: BuildTarget, entry: string): esbuild.BuildOptions {
 	return {
 		...getBundleOptions(minify, 'node'),
-		// Main's static imports are resolved before bootstrap-esm installs its fs hook.
-		// Other entry points can run on plain Node.js, where original-fs is unavailable.
-		alias: target === 'desktop' && entry === 'main' ? { fs: 'original-fs' } : undefined,
+		// 主进程两个入口的静态导入都早于文件系统钩子。显式保留异步子路径，避免别名连带替换它。
+		alias: target === 'desktop' && (entry === 'main' || entry === 'mainImpl')
+			? { fs: 'original-fs', 'fs/promises': 'fs/promises' } : undefined,
 	};
 }
 

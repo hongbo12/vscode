@@ -14,6 +14,7 @@ import { patchMainFileSystem } from './runtime-patches.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
 const target = JSON.parse(fs.readFileSync(path.join(here, 'target.json'), 'utf8'));
+const officialMainBundles = ['main.js', 'mainImpl.js'];
 const cache = path.join(repo, '.build/native-codex-diff');
 const statePath = path.join(cache, 'latest.json');
 const command = process.argv[2] ?? 'all';
@@ -41,12 +42,13 @@ function runVisible(exe, args, cwd) {
 	if (result.status !== 0) { throw new Error(`${exe} exited with ${result.status}`); }
 }
 
-function npm(args, cwd) {
-	// npm.cmd is a shell script on Windows; keep the invoked command fixed.
+function installDependencies(cwd) {
+	const usesPnpm = fs.existsSync(path.join(cwd, 'pnpm-lock.yaml'));
+	const args = usesPnpm ? ['pnpm', 'install', '--frozen-lockfile', '--ignore-scripts'] : ['ci', '--ignore-scripts', '--no-audit', '--no-fund'];
+	// Package manager launchers are shell scripts on Windows; keep the commands fixed.
 	if (process.platform === 'win32') {
-		assert.deepEqual(args, ['ci', '--ignore-scripts', '--no-audit', '--no-fund']);
-		runVisible('cmd.exe', ['/d', '/c', 'npm.cmd ci --ignore-scripts --no-audit --no-fund'], cwd);
-	} else { runVisible('npm', args, cwd); }
+		runVisible('cmd.exe', ['/d', '/c', usesPnpm ? 'corepack.cmd pnpm install --frozen-lockfile --ignore-scripts' : 'npm.cmd ci --ignore-scripts --no-audit --no-fund'], cwd);
+	} else { runVisible(usesPnpm ? 'corepack' : 'npm', args, cwd); }
 }
 
 function sourcePatch() {
@@ -57,7 +59,7 @@ function sourcePatch() {
 	for (const patchFile of Object.values(compatibilityPatches)) {
 		patch += read(path.join(here, patchFile));
 	}
-	for (const file of target.newFiles) {
+	for (const file of target.newFiles.filter(file => !Object.hasOwn(compatibilityPatches, file))) {
 		const content = read(path.join(repo, file)).replaceAll('\r\n', '\n');
 		assert.ok(content.endsWith('\n'), `${file} must end with a newline`);
 		const lines = content.slice(0, -1).split('\n');
@@ -112,10 +114,11 @@ function build(state) {
 	assertState(state);
 	checkOfficial();
 	for (const directory of [state.worktree, path.join(state.worktree, 'build')]) {
-		const lockHash = hash(fs.readFileSync(path.join(directory, 'package-lock.json')));
+		const lockFile = fs.existsSync(path.join(directory, 'pnpm-lock.yaml')) ? 'pnpm-lock.yaml' : 'package-lock.json';
+		const lockHash = hash(fs.readFileSync(path.join(directory, lockFile)));
 		const receipt = path.join(directory, 'node_modules/.native-diff-lock');
 		if (!fs.existsSync(receipt) || read(receipt) !== lockHash) {
-			npm(['ci', '--ignore-scripts', '--no-audit', '--no-fund'], directory);
+			installDependencies(directory);
 			fs.writeFileSync(receipt, lockHash);
 		}
 	}
@@ -125,12 +128,17 @@ function build(state) {
 	console.log('Building the compatible release and preserving official localization indices...');
 	runVisible(process.execPath, ['build/next/index.ts', 'bundle', '--minify', '--nls', '--nls-reference', path.join(officialApp, 'out'), '--out', 'out-native-codex-diff'], state.worktree);
 	const output = path.join(state.worktree, 'out-native-codex-diff');
-	const mainSource = read(path.join(officialApp, 'out/main.js'));
-	const mainPatch = patchMainFileSystem(mainSource);
-	fs.writeFileSync(path.join(output, 'main.js'), mainPatch.code);
-	console.log(`Preserved official main bundle; redirected ${mainPatch.replacements} file system imports.`);
+	const runtimeSourceHashes = {};
+	for (const file of officialMainBundles) {
+		assert.ok(target.bundles.includes(file), `Missing main process bundle in package target: ${file}`);
+		const source = read(path.join(officialApp, 'out', file));
+		const patched = patchMainFileSystem(source, file);
+		fs.writeFileSync(path.join(output, file), patched.code);
+		runtimeSourceHashes[file] = hash(source);
+		console.log(`Preserved official ${file}; redirected ${patched.replacements} file system imports.`);
+	}
 	const bundleHashes = Object.fromEntries(target.bundles.map(file => [file, bundleHash(fs.readFileSync(path.join(output, file)))]));
-	writeJson(path.join(cache, 'build.json'), { ...state, bundleHashes, runtimeSourceHashes: { 'main.js': hash(mainSource) }, runtimePatchScriptSha256: hash(fs.readFileSync(path.join(here, 'runtime-patches.mjs'))), nlsReferenceHash: hash(fs.readFileSync(path.join(officialApp, 'out/nls.messages.json'))) });
+	writeJson(path.join(cache, 'build.json'), { ...state, bundleHashes, runtimeSourceHashes, runtimePatchScriptSha256: hash(fs.readFileSync(path.join(here, 'runtime-patches.mjs'))), nlsReferenceHash: hash(fs.readFileSync(path.join(officialApp, 'out/nls.messages.json'))) });
 }
 
 function packageBuild(state) {
@@ -139,7 +147,9 @@ function packageBuild(state) {
 	const built = json(path.join(cache, 'build.json'));
 	assert.equal(built.appliedHash, state.appliedHash, 'Build receipt does not match the sources');
 	assert.equal(built.nlsReferenceHash, hash(fs.readFileSync(path.join(officialApp, 'out/nls.messages.json'))));
-	assert.equal(built.runtimeSourceHashes['main.js'], hash(fs.readFileSync(path.join(officialApp, 'out/main.js'))), 'Official main bundle changed after build');
+	for (const file of officialMainBundles) {
+		assert.equal(built.runtimeSourceHashes[file], hash(fs.readFileSync(path.join(officialApp, 'out', file))), `Official ${file} changed after build`);
+	}
 	assert.equal(built.runtimePatchScriptSha256, hash(fs.readFileSync(path.join(here, 'runtime-patches.mjs'))), 'Runtime patch changed after build');
 	const output = path.join(state.worktree, 'out-native-codex-diff');
 	const packagingFiles = ['build.mjs', 'runtime-patches.mjs', 'target.json', 'PACKAGE-README.md', 'templates/install-native-codex-inline-diff.bat',
