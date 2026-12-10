@@ -1,6 +1,6 @@
 # 原生代码差异审阅补丁
 
-目标：VS Code(代码编辑器) 1.148.0，官方提交 `661626d0e72f97806550790a98fb87116c9db825`。
+目标：VS Code(代码编辑器) 1.150.0，官方提交 `c1c08d4bc39acf595a956a93846b9cd257d466af`。
 
 补丁由当前源码库的功能改动应用到官方版本源码后重新构建。具体源码差异、修订标识和文件哈希记录在 `source-changes.patch`、`build-manifest.json` 和 `payload/product.json` 中。
 

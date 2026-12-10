@@ -1,6 +1,6 @@
 {
-  "version": "1.148.0",
-  "officialCommit": "661626d0e72f97806550790a98fb87116c9db825",
+  "version": "1.150.0",
+  "officialCommit": "c1c08d4bc39acf595a956a93846b9cd257d466af",
   "developmentBase": "6a932e0f957fb194b0ffa81b8bb51080aa274147",
   "modifiedFiles": [
     "build/next/index.ts",
@@ -42,7 +42,7 @@
     "src/vs/workbench/api/browser/mainThreadChatSessions.ts": "compatibility/chat-sessions-1.143.1.patch",
     "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingEditorActions.ts": "compatibility/1.144.0/chatEditingEditorActions.ts.patch",
     "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingEditorContextKeys.ts": "compatibility/1.144.0/chatEditingEditorContextKeys.ts.patch",
-    "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingEditorOverlay.ts": "compatibility/1.147.0/chatEditingEditorOverlay.ts.patch",
+    "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingEditorOverlay.ts": "compatibility/1.149.0/chatEditingEditorOverlay.ts.patch",
     "src/vs/workbench/contrib/chat/common/editing/chatEditingService.ts": "compatibility/1.144.0/chatEditingService.ts.patch",
     "src/vs/workbench/contrib/chat/browser/chatEditing/codexExternalEditReviewSession.ts": "compatibility/1.144.0/codexExternalEditReviewSession.ts.patch",
     "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingChangeNavigation.ts": "compatibility/1.144.0/chatEditingChangeNavigation.ts.patch",

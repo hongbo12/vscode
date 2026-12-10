@@ -54,8 +54,8 @@ function Resolve-OfficialAppDir {
 
 			try {
 				$product = Get-Content -LiteralPath $productPath -Raw | ConvertFrom-Json
-				if ($product.version -eq '1.148.0' -and
-					$product.commit -eq '661626d0e72f97806550790a98fb87116c9db825' -and
+				if ($product.version -eq '1.150.0' -and
+					$product.commit -eq 'c1c08d4bc39acf595a956a93846b9cd257d466af' -and
 					$product.applicationName -eq 'code') {
 					$matches += [IO.Path]::GetFullPath($appDir)
 				}
@@ -100,7 +100,7 @@ if (-not $fixtureRoot.StartsWith($temporaryRoot, [StringComparison]::OrdinalIgno
 }
 
 $fixtureInstallDir = Join-Path $fixtureRoot 'official'
-$fixtureAppDir = Join-Path $fixtureInstallDir '661626d0e7\resources\app'
+$fixtureAppDir = Join-Path $fixtureInstallDir 'c1c08d4bc3\resources\app'
 $fixtureOutDir = Join-Path $fixtureAppDir 'out'
 $fixtureBackupRoot = Join-Path $fixtureRoot 'backups'
 $originalHashes = @{}

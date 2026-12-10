@@ -7,9 +7,9 @@
 Applies the Codex native inline diff runtime bundles to the matching official VS Code build.
 
 .DESCRIPTION
-This script is intentionally locked to the official VS Code 1.148.0 build whose commit is
-661626d0e72f97806550790a98fb87116c9db825. It preserves the official product identity and
-user-data directories. Apply creates a complete backup before replacing six runtime
+This script is intentionally locked to the official VS Code 1.150.0 build whose commit is
+c1c08d4bc39acf595a956a93846b9cd257d466af. It preserves the official product identity and
+user-data directories. Apply creates a complete backup before replacing seven runtime
 bundles and updates only the four matching checksum values in product.json.
 
 .EXAMPLE
@@ -42,8 +42,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$SupportedVersion = '1.148.0'
-$SupportedOfficialCommit = '661626d0e72f97806550790a98fb87116c9db825'
+$SupportedVersion = '1.150.0'
+$SupportedOfficialCommit = 'c1c08d4bc39acf595a956a93846b9cd257d466af'
 $ExpectedPatchCommit = '14c79d4bed33adba68885de4a1785143a824d311'
 $BundleRelativePaths = @(
 	'main.js',
